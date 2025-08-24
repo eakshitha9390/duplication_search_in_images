@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Hashing and Clustering with Recycle Bin</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        .image-container {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+        }
+        
+        .image-gallery-item {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .image-gallery-item:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .image-gallery-item img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            transition: transform 0.3s ease;
+        }
+        
+        .image-gallery-item:hover img {
+            transform: scale(1.05);
+        }
+        
+        .image-gallery-item .image-info {
+            margin-top: 12px;
+            text-align: center;
+        }
+        
+        .image-gallery-item .filename {
+            font-size: 0.9em;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .image-gallery-item .image-actions {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .image-gallery-item .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .image-gallery-item .view-btn {
+            background: #007bff;
+            color: white;
+        }
+        
+        .image-gallery-item .view-btn:hover {
+            background: #0056b3;
+            transform: scale(1.05);
+        }
+        
+        .image-gallery-item .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .image-gallery-item .delete-btn:hover {
+            background: #c82333;
+            transform: scale(1.05);
+        }
+        
+        .gallery-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        .gallery-header h3 {
+            margin: 0;
+            font-size: 1.8em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .gallery-header p {
+            margin: 10px 0 0 0;
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+        
+        .gallery-filters {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .filter-btn {
+            margin: 0 8px;
+            padding: 8px 16px;
+            border: 2px solid #007bff;
+            background: white;
+            color: #007bff;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn.active,
+        .filter-btn:hover {
+            background: #007bff;
+            color: white;
+            transform: scale(1.05);
+        }
+        .cluster-container {
+            margin-top: 20px;
+        }
+        .cluster {
+            margin-bottom: 20px;
+        }
+        .cluster h3 {
+            margin-bottom: 10px;
+        }
+        .cluster .image {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+            position: relative;
+        }
+        .cluster .image .delete-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+        .cluster .image .delete-btn:hover {
+            background: #c82333;
+        }
+        .recycle-bin {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #e9ecef;
+            border-radius: 8px;
+            border-left: 4px solid #28a745;
+            border: 2px solid #28a745;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .recycle-bin.pulse {
+            animation: pulse 2s ease-in-out;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .recycle-bin h3 {
+            color: #28a745;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            text-align: center;
+        }
+        .recycle-bin .deleted-image {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+            position: relative;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .recycle-bin .deleted-image img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 5px;
+            opacity: 0.8;
+            border: 2px solid #ddd;
+        }
+        .recycle-bin .deleted-image .restore-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .recycle-bin .deleted-image .restore-btn:hover {
+            background: #218838;
+            transform: scale(1.1);
+        }
+        .recycle-bin .deleted-image .filename {
+            font-size: 0.7em;
+            color: #666;
+            margin-top: 5px;
+            max-width: 100px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: bold;
+        }
+        .empty-bin {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 20px;
+        }
+        .actions-bar {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .action-btn {
+            margin: 0 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        .clear-bin-btn {
+            background: #dc3545;
+            color: white;
+        }
+        .clear-bin-btn:hover {
+            background: #c82333;
+            transform: scale(1.05);
+        }
+        .restore-all-btn {
+            background: #28a745;
+            color: white;
+        }
+        .restore-all-btn:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+        .stats {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .back-to-top {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        
+        .back-to-top:hover {
+            background: #0056b3;
+            transform: scale(1.1);
+        }
+        
+        .recycle-bin-indicator {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #28a745;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 25px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .recycle-bin-indicator:hover {
+            background: #218838;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+<h1>Find Near-Duplicate Images Using pHash/dHash with Recycle Bin</h1>
+
+<!-- Input to select multiple files -->
+<input type="file" id="imageInput" multiple />
+<div class="image-container" id="imageContainer"></div>
+<div class="cluster-container" id="clusterContainer"></div>
+
+<!-- Recycle Bin Section -->
+<div class="recycle-bin" id="recycleBin" style="display: none;">
+    <h3>🗑️ Recycle Bin</h3>
+    <div class="actions-bar">
+        <button class="action-btn restore-all-btn" onclick="restoreAllImages()">Restore All</button>
+        <button class="action-btn clear-bin-btn" onclick="clearRecycleBin()">Clear Bin</button>
+    </div>
+    <div id="deletedImagesContainer"></div>
+</div>
+
+<!-- Floating Buttons -->
+<button class="back-to-top" id="backToTop" onclick="scrollToTop()" title="Back to Top">↑</button>
+<div class="recycle-bin-indicator" id="recycleBinIndicator" onclick="scrollToRecycleBin()" title="Go to Recycle Bin">
+    🗑️ <span id="deletedCountIndicator">0</span>
+</div>
+
+<!-- Statistics -->
+<div class="stats" id="stats" style="display: none;">
+    <span id="fileCount">0</span> images loaded | 
+    <span id="clusterCount">0</span> clusters found |
+    <span id="deletedCount">0</span> images in recycle bin
+</div>
+
+<script>
+    // Global variables
+    let allImageData = [];
+    let deletedImages = [];
+    let currentClusters = [];
+
+    // Helper function to calculate Hamming distance between two hashes
+    function hammingDistance(hash1, hash2) {
+        let dist = 0;
+        for (let i = 0; i < hash1.length; i++) {
+            dist += (hash1[i] !== hash2[i]) ? 1 : 0;
+        }
+        return dist;
+    }
+
+    // Function to compute a simple difference hash (dHash)
+    function computeDhash(image) {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        const width = 9;  // width for dHash
+        const height = 8;  // height for dHash
+        canvas.width = width;
+        canvas.height = height;
+        ctx.drawImage(image, 0, 0, width, height);
+
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        let hash = '';
+
+        for (let row = 0; row < height; row++) {
+            for (let col = 0; col < width - 1; col++) {
+                const idx1 = (row * width + col) * 4;
+                const idx2 = (row * width + col + 1) * 4;
+                const diff = pixels[idx1] - pixels[idx2];  // Compare pixel intensities
+                hash += diff > 0 ? '1' : '0';
+            }
+        }
+        return hash;
+    }
+
+    // Function to process the images and cluster them
+    function handleImages(event) {
+        const files = event.target.files;
+        const imageHashes = [];
+        const imageURLs = [];
+        
+        let loadedImages = 0;
+
+        // Clear previous data
+        allImageData = [];
+        deletedImages = [];
+        currentClusters = [];
+        document.getElementById('recycleBin').style.display = 'none';
+        document.getElementById('stats').style.display = 'none';
+
+        // Load each image, compute its hash, and store them
+        for (let i = 0; i < files.length; i++) {
+            const reader = new FileReader();
+            reader.onload = (function(file) {
+                return function(e) {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = function() {
+                        // Compute the hash for the image
+                        const hash = computeDhash(img);
+                        imageHashes.push(hash);
+                        
+                        const imageInfo = {
+                            id: Date.now() + Math.random(), // Unique ID for each image
+                            url: e.target.result,
+                            name: file.name,
+                            file: file,
+                            hash: hash
+                        };
+                        imageURLs.push(imageInfo);
+                        allImageData.push(imageInfo);
+
+                        loadedImages++;
+
+                        // Display all images first
+                        displayImages(files);
+
+                        // If all images are loaded, perform clustering
+                        if (loadedImages === files.length) {
+                            clusterImages(imageHashes, imageURLs);
+                        }
+                    };
+                };
+            })(files[i]);
+            reader.readAsDataURL(files[i]);
+        }
+    }
+
+    // Function to display all images in the image container
+    function displayImages(files) {
+        const container = document.getElementById('imageContainer');
+        container.innerHTML = `
+            <div class="gallery-header">
+                <h3>🖼️ Image Gallery</h3>
+                <p>${files.length} images loaded successfully</p>
+            </div>
+            <div class="gallery-filters">
+                <button class="filter-btn active" onclick="filterImages('all')">All Images</button>
+                <button class="filter-btn" onclick="filterImages('clustered')">Clustered</button>
+                <button class="filter-btn" onclick="filterImages('standalone')">Standalone</button>
+            </div>
+        `;
+
+        for (let i = 0; i < files.length; i++) {
+            const galleryItem = document.createElement('div');
+            galleryItem.className = 'image-gallery-item';
+            galleryItem.setAttribute('data-image-id', Date.now() + Math.random());
+            galleryItem.setAttribute('data-clustered', 'false');
+            
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(files[i]);
+            img.alt = files[i].name;
+            img.title = files[i].name;
+            
+            const imageInfo = document.createElement('div');
+            imageInfo.className = 'image-info';
+            
+            const filename = document.createElement('div');
+            filename.className = 'filename';
+            filename.textContent = files[i].name;
+            
+            const actions = document.createElement('div');
+            actions.className = 'image-actions';
+            
+            const viewBtn = document.createElement('button');
+            viewBtn.className = 'action-btn view-btn';
+            viewBtn.textContent = '👁️ View';
+            viewBtn.onclick = () => viewImage(files[i]);
+            
+            actions.appendChild(viewBtn);
+            
+            imageInfo.appendChild(filename);
+            imageInfo.appendChild(actions);
+            
+            galleryItem.appendChild(img);
+            galleryItem.appendChild(imageInfo);
+            container.appendChild(galleryItem);
+        }
+    }
+    
+    // Function to filter images
+    function filterImages(filterType) {
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        filterBtns.forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        
+        const galleryItems = document.querySelectorAll('.image-gallery-item');
+        
+        galleryItems.forEach(item => {
+            const isClustered = item.getAttribute('data-clustered') === 'true';
+            
+            switch(filterType) {
+                case 'all':
+                    item.style.display = 'block';
+                    break;
+                case 'clustered':
+                    item.style.display = isClustered ? 'block' : 'none';
+                    break;
+                case 'standalone':
+                    item.style.display = isClustered ? 'none' : 'block';
+                    break;
+            }
+        });
+    }
+    
+    // Function to view image in full size
+    function viewImage(file) {
+        const modal = document.createElement('div');
+        modal.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            cursor: pointer;
+        `;
+        
+        const modalImg = document.createElement('img');
+        modalImg.src = URL.createObjectURL(file);
+        modalImg.alt = file.name;
+        modalImg.style.cssText = `
+            max-width: 90%;
+            max-height: 90%;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        `;
+        
+        const closeBtn = document.createElement('div');
+        closeBtn.innerHTML = '✕';
+        closeBtn.style.cssText = `
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 30px;
+            cursor: pointer;
+            background: rgba(0,0,0,0.5);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        `;
+        
+        closeBtn.onmouseover = () => {
+            closeBtn.style.background = 'rgba(220,53,69,0.8)';
+        };
+        
+        closeBtn.onmouseout = () => {
+            closeBtn.style.background = 'rgba(0,0,0,0.5)';
+        };
+        
+        modal.appendChild(modalImg);
+        modal.appendChild(closeBtn);
+        document.body.appendChild(modal);
+        
+        modal.onclick = () => {
+            document.body.removeChild(modal);
+        };
+        
+        closeBtn.onclick = (e) => {
+            e.stopPropagation();
+            document.body.removeChild(modal);
+        };
+    }
+
+    // Function to perform clustering based on Hamming distance
+    function clusterImages(imageHashes, imageURLs) {
+        const threshold = 10;  // Define the maximum Hamming distance for grouping similar images
+        const clusters = [];
+        const visited = Array(imageHashes.length).fill(false);
+
+        // Clustering images based on Hamming distance
+        for (let i = 0; i < imageHashes.length; i++) {
+            if (visited[i]) continue;
+            const cluster = [imageURLs[i]];
+            visited[i] = true;
+
+            for (let j = i + 1; j < imageHashes.length; j++) {
+                if (!visited[j] && hammingDistance(imageHashes[i], imageHashes[j]) <= threshold) {
+                    cluster.push(imageURLs[j]);
+                    visited[j] = true;
+                }
+            }
+            clusters.push(cluster);
+        }
+
+        currentClusters = clusters;
+        displayClusters(clusters);
+        updateStats(imageURLs.length, clusters.length, deletedImages.length);
+    }
+
+    // Function to display clustered images
+    function displayClusters(clusters) {
+        const container = document.getElementById('clusterContainer');
+        container.innerHTML = '<h3>Image Clusters (Similar Images)</h3>';
+
+        if (clusters.length === 0) {
+            container.innerHTML += '<p>No similar images found.</p>';
+            return;
+        }
+
+        clusters.forEach((cluster, index) => {
+            const clusterDiv = document.createElement('div');
+            clusterDiv.classList.add('cluster');
+            clusterDiv.innerHTML = `<h3>Cluster ${index + 1} (${cluster.length} images)</h3>`;
+            
+            cluster.forEach((imgInfo) => {
+                const imageDiv = document.createElement('div');
+                imageDiv.classList.add('image');
+                
+                const img = document.createElement('img');
+                img.src = imgInfo.url;
+                img.alt = imgInfo.name;
+                img.title = imgInfo.name;
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerHTML = '×';
+                deleteBtn.title = 'Delete this image';
+                deleteBtn.onclick = () => deleteImage(imgInfo);
+                
+                const filename = document.createElement('div');
+                filename.className = 'filename';
+                filename.textContent = imgInfo.name;
+                
+                imageDiv.appendChild(img);
+                imageDiv.appendChild(deleteBtn);
+                imageDiv.appendChild(filename);
+                clusterDiv.appendChild(imageDiv);
+            });
+            
+            container.appendChild(clusterDiv);
+        });
+
+        // Mark clustered images in the gallery
+        const allImageIds = new Set();
+        clusters.forEach(cluster => {
+            cluster.forEach(imgInfo => {
+                allImageIds.add(imgInfo.id);
+            });
+        });
+        
+        // Update gallery items to show clustered status
+        const galleryItems = document.querySelectorAll('.image-gallery-item');
+        galleryItems.forEach(item => {
+            const imageId = item.getAttribute('data-image-id');
+            if (allImageIds.has(imageId)) {
+                item.setAttribute('data-clustered', 'true');
+                item.style.border = '3px solid #007bff';
+            }
+        });
+    }
+
+    // Function to delete an image
+    function deleteImage(imageInfo) {
+        console.log('Deleting image:', imageInfo.name);
+        
+        // Add to deleted images
+        deletedImages.push(imageInfo);
+        
+        // Remove from all image data
+        allImageData = allImageData.filter(img => img.id !== imageInfo.id);
+        
+        // Remove from clusters
+        currentClusters = currentClusters.map(cluster => 
+            cluster.filter(img => img.id !== imageInfo.id)
+        ).filter(cluster => cluster.length > 0);
+        
+        console.log('Image deleted. Total deleted:', deletedImages.length);
+        
+        // Re-display everything
+        displayImagesFromData(allImageData);
+        displayClusters(currentClusters);
+        
+        // Make sure recycle bin is displayed
+        setTimeout(() => {
+            displayRecycleBin();
+            updateStats(allImageData.length, currentClusters.length, deletedImages.length);
+        }, 100);
+        
+        // Show a brief message
+        const message = document.createElement('div');
+        message.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-weight: bold;
+        `;
+        message.textContent = `🗑️ "${imageInfo.name}" moved to recycle bin`;
+        document.body.appendChild(message);
+        
+        // Remove message after 3 seconds
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.parentNode.removeChild(message);
+            }
+        }, 3000);
+    }
+
+    // Function to display images from data
+    function displayImagesFromData(imageData) {
+        const container = document.getElementById('imageContainer');
+        container.innerHTML = '<h3>All Loaded Images</h3>';
+
+        imageData.forEach((imgInfo) => {
+            const img = document.createElement('img');
+            img.src = imgInfo.url;
+            img.alt = imgInfo.name;
+            container.appendChild(img);
+        });
+    }
+
+    // Function to display recycle bin
+    function displayRecycleBin() {
+        const container = document.getElementById('recycleBin');
+        const deletedContainer = document.getElementById('deletedImagesContainer');
+        
+        console.log('Displaying recycle bin. Deleted images count:', deletedImages.length);
+        
+        if (deletedImages.length === 0) {
+            container.style.display = 'none';
+            
+            // Hide floating indicator
+            const indicator = document.getElementById('recycleBinIndicator');
+            if (indicator) {
+                indicator.style.display = 'none';
+            }
+            
+            return;
+        }
+        
+        // Make sure the recycle bin is visible
+        container.style.display = 'block';
+        container.style.visibility = 'visible';
+        container.style.opacity = '1';
+        
+        // Add pulse animation to draw attention
+        container.classList.add('pulse');
+        setTimeout(() => {
+            container.classList.remove('pulse');
+        }, 2000);
+        
+        // Clear previous content
+        deletedContainer.innerHTML = '';
+        
+        // Add a header showing count
+        const countHeader = document.createElement('div');
+        countHeader.style.textAlign = 'center';
+        countHeader.style.marginBottom = '15px';
+        countHeader.style.fontWeight = 'bold';
+        countHeader.style.color = '#666';
+        countHeader.innerHTML = `📁 ${deletedImages.length} image(s) in recycle bin`;
+        deletedContainer.appendChild(countHeader);
+        
+        deletedImages.forEach((imgInfo, index) => {
+            const imgDiv = document.createElement('div');
+            imgDiv.className = 'deleted-image';
+            
+            const img = document.createElement('img');
+            img.src = imgInfo.url;
+            img.alt = imgInfo.name;
+            img.title = imgInfo.name;
+            
+            const restoreBtn = document.createElement('button');
+            restoreBtn.className = 'restore-btn';
+            restoreBtn.innerHTML = '↺';
+            restoreBtn.title = 'Restore this image';
+            restoreBtn.onclick = () => restoreImage(imgInfo);
+            
+            const filename = document.createElement('div');
+            filename.className = 'filename';
+            filename.textContent = imgInfo.name;
+            
+            imgDiv.appendChild(img);
+            imgDiv.appendChild(restoreBtn);
+            imgDiv.appendChild(filename);
+            deletedContainer.appendChild(imgDiv);
+        });
+        
+        // Scroll to recycle bin to make it visible
+        container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        
+        // Show floating indicator
+        const indicator = document.getElementById('recycleBinIndicator');
+        if (indicator) {
+            indicator.style.display = 'block';
+            indicator.style.animation = 'pulse 1s ease-in-out';
+        }
+        
+        console.log('Recycle bin displayed with', deletedImages.length, 'images');
+    }
+
+    // Function to restore an image
+    function restoreImage(imageInfo) {
+        // Remove from deleted images
+        deletedImages = deletedImages.filter(img => img.id !== imageInfo.id);
+        
+        // Add back to all image data
+        allImageData.push(imageInfo);
+        
+        // Re-cluster images
+        const imageHashes = allImageData.map(img => img.hash);
+        clusterImages(imageHashes, allImageData);
+        
+        // Update recycle bin display
+        displayRecycleBin();
+    }
+
+    // Function to restore all images
+    function restoreAllImages() {
+        if (deletedImages.length === 0) return;
+        
+        // Add all deleted images back
+        allImageData = [...allImageData, ...deletedImages];
+        deletedImages = [];
+        
+        // Re-cluster images
+        const imageHashes = allImageData.map(img => img.hash);
+        clusterImages(imageHashes, allImageData);
+        
+        // Update recycle bin display
+        displayRecycleBin();
+    }
+
+    // Function to clear recycle bin
+    function clearRecycleBin() {
+        if (confirm('Are you sure you want to permanently delete all images in the recycle bin?')) {
+            deletedImages = [];
+            displayRecycleBin();
+            updateStats(allImageData.length, currentClusters.length, deletedImages.length);
+        }
+    }
+
+    // Function to update statistics
+    function updateStats(fileCount, clusterCount, deletedCount) {
+        document.getElementById('fileCount').textContent = fileCount;
+        document.getElementById('clusterCount').textContent = clusterCount;
+        document.getElementById('deletedCount').textContent = deletedCount;
+        document.getElementById('stats').style.display = 'block';
+        document.getElementById('deletedCountIndicator').textContent = deletedCount;
+        document.getElementById('recycleBinIndicator').style.display = deletedCount > 0 ? 'block' : 'none';
+    }
+
+    // Function to scroll to the top of the page
+    function scrollToTop() {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Function to scroll to the recycle bin
+    function scrollToRecycleBin() {
+        const recycleBin = document.getElementById('recycleBin');
+        if (recycleBin) {
+            recycleBin.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // Attach the event listener for file input
+    document.getElementById('imageInput').addEventListener('change', handleImages);
+</script>
+
+</body>
+</html>

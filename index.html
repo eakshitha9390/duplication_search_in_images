@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Codebreaker - Image Analysis Tools</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 50px;
+        }
+        
+        .header h1 {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+        
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        
+        .nav-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .nav-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .nav-card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+        }
+        
+        .nav-card p {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .nav-card .icon {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #764ba2;
+        }
+        
+        .btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .features {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            margin-top: 50px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .features h2 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        
+        .feature-item {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .feature-item h3 {
+            color: #764ba2;
+            margin-bottom: 10px;
+        }
+        
+        .feature-item p {
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 50px;
+            padding: 20px;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5em;
+            }
+            
+            .nav-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Codebreaker</h1>
+            <p>Advanced Image Analysis and Duplicate Detection Tools</p>
+        </div>
+        
+        <div class="nav-grid">
+            <div class="nav-card" onclick="window.location.href='combined_code.html'">
+                <div class="icon">🖼️</div>
+                <h2>Image Hashing & Clustering</h2>
+                <p>Find near-duplicate images using advanced pHash and dHash algorithms. Process individual files or entire folders recursively.</p>
+                <a href="combined_code.html" class="btn">Launch Tool</a>
+            </div>
+            
+            <div class="nav-card" onclick="window.location.href='code1.html'">
+                <div class="icon">📁</div>
+                <h2>Original Code 1</h2>
+                <p>Basic image hashing and clustering tool with individual file selection and visual clustering display.</p>
+                <a href="code1.html" class="btn">View Original</a>
+            </div>
+            
+            <div class="nav-card" onclick="window.location.href='code2.html'">
+                <div class="icon">📂</div>
+                <h2>Original Code 2</h2>
+                <p>Folder-based image processing with recursive directory scanning and enhanced file handling.</p>
+                <a href="code2.html" class="btn">View Original</a>
+            </div>
+        </div>
+        
+        <div class="features">
+            <h2>🚀 Key Features</h2>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h3>🔐 Advanced Hashing</h3>
+                    <p>Uses dHash algorithm for efficient image fingerprinting and similarity detection</p>
+                </div>
+                <div class="feature-item">
+                    <h3>📊 Smart Clustering</h3>
+                    <p>Automatically groups similar images based on Hamming distance calculations</p>
+                </div>
+                <div class="feature-item">
+                    <h3>📁 Flexible Input</h3>
+                    <p>Support for both individual file selection and recursive folder processing</p>
+                </div>
+                <div class="feature-item">
+                    <h3>🎨 Modern UI</h3>
+                    <p>Beautiful, responsive interface with real-time processing feedback</p>
+                </div>
+                <div class="feature-item">
+                    <h3>⚡ Performance</h3>
+                    <p>Optimized algorithms for fast processing of large image collections</p>
+                </div>
+                <div class="feature-item">
+                    <h3>📱 Responsive</h3>
+                    <p>Works seamlessly on desktop, tablet, and mobile devices</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2024 Codebreaker - Image Analysis Tools</p>
+        </div>
+    </div>
+</body>
+</html>
